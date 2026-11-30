@@ -18,12 +18,14 @@ export function getArticles():Article[]{
 }
 export function getPage(name:string){return JSON.parse(fs.readFileSync(path.join('content/pages',name+'.json'),'utf8')) as {title:string;description:string;body:string;css:string};}
 export function assetPaths(html:string){return html.replace(/(src|href)="\/(?!\/)([^"]*)"/g,(_,a,v)=>`${a}="${publicPath('/'+v)}"`);}
-const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-export function blogMarkup(all=false){
- const articles=getArticles(), featured=articles.find(a=>a.featured&&a.status==='published');
+export const escapeHtml=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+export function blogMarkup(articles: Article[], all=false){
+ const esc = escapeHtml;
+ const featured=articles.find(a=>a.featured&&a.status==='published');
  const filter=['Все',...new Set(articles.map(a=>a.category))].map((c,i)=>`<button type="button" aria-pressed="${i===0}" data-category="${esc(c)}">${esc(c)}</button>`).join('');
- const cards=articles.filter(a=>a!==featured).slice(0,all?99:6).map(a=>`<${a.status==='published'?'a':'div'} class="post ${a.status==='published'?'':'soon'}" data-topic="${esc(a.category)}" ${a.status==='published'?`href="/blog/${a.slug}/"`:''}><span class="cat">${esc(a.category)}</span><h3>${esc(a.title)}</h3><p>${esc(a.summary)}</p><div class="meta">${a.minutes} мин чтения</div><span class="go">${a.status==='published'?'Читать →':'Материал готовится'}</span></${a.status==='published'?'a':'div'}>`).join('');
- const feature=featured?`<a class="featured" data-topic="${esc(featured.category)}" href="/blog/${featured.slug}/"><div class="featured-copy"><span class="badge">Рекомендуем</span><h3>${esc(featured.title)}</h3><p>${esc(featured.summary)}</p><div class="meta">${featured.minutes} мин чтения</div><span class="btn btn-primary">Читать статью →</span></div><div class="featured-cover">${(featured.checklist||[]).slice(0,5).map(c=>`<span class="check">${esc(c)}</span>`).join('')}</div></a>`:'';
+ const otherArticles = articles.filter(a=>a!==featured);
+ const cards=(all ? otherArticles : otherArticles.slice(0,6)).map(a=>`<${a.status==='published'?'a':'div'} class="post ${a.status==='published'?'':'soon'}" data-topic="${esc(a.category)}" ${a.status==='published'?`href="/blog/${a.slug}/" target="_blank" rel="noopener noreferrer"`:''}><span class="cat">${esc(a.category)}</span><h3>${esc(a.title)}</h3><p>${esc(a.summary)}</p><div class="meta">${a.minutes} мин чтения</div><span class="go">${a.status==='published'?'Читать →':'Материал готовится'}</span></${a.status==='published'?'a':'div'}>`).join('');
+ const feature=featured?`<a class="featured" href="/blog/${featured.slug}/" target="_blank" rel="noopener noreferrer"><div class="featured-copy"><span class="badge">Рекомендуем</span><h3>${esc(featured.title)}</h3><p>${esc(featured.summary)}</p><div class="meta">${featured.minutes} мин чтения</div><span class="btn btn-primary">Читать статью →</span></div><div class="featured-cover">${(featured.checklist||[]).slice(0,5).map(c=>`<span class="check">${esc(c)}</span>`).join('')}</div></a>`:'';
  return {filter,cards,feature};
 }
 export function homeParts(){const p=getPage('index');return {header:p.body.match(/<header[\s\S]*?<\/header>/)![0].replace(/href="#/g,'href="/#'),footer:p.body.match(/<footer[\s\S]*?<\/footer>/)![0].replace(/href="#/g,'href="/#')};}
